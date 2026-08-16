@@ -310,6 +310,7 @@
     <div class="toolbar">
       <div class="stat"><b id="stat-evaluados">0</b>/30 evaluados</div>
       <div class="stat">Media clase: <b id="stat-media">–</b></div>
+      <button class="btn secundario pequeno" onclick="abrirImportadorAlumnos()">👥 Importar alumnos</button>
       <button class="btn secundario pequeno" onclick="exportarCSV()">⬇️ Exportar CSV</button>
       <button class="btn secundario pequeno" onclick="guardarEnDrive()">☁️ Guardar en Drive</button>
       <button class="btn secundario pequeno" onclick="regenerarAsignaciones(claseActual)">🔄 Repartir de nuevo</button>
@@ -329,6 +330,19 @@
 </div>
 
 <div class="save-flag" id="save-flag">Guardado</div>
+
+<div class="modal-overlay hidden" id="alumnos-modal">
+  <div class="modal-card" style="max-width:520px;">
+    <h3 style="margin:0 0 6px;">Importar alumnos de <span id="import-clase"></span></h3>
+    <p style="margin:0 0 12px;color:var(--gris);font-size:.85rem;">Pega un nombre por línea. También acepta listas numeradas.</p>
+    <textarea id="import-alumnos-texto" rows="14" placeholder="1. Nombre Apellidos&#10;2. Nombre Apellidos" style="width:100%;resize:vertical;"></textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+      <button class="btn secundario pequeno" onclick="cerrarImportadorAlumnos()">Cancelar</button>
+      <button class="btn pequeno" onclick="guardarListaAlumnos()">Guardar lista</button>
+    </div>
+    <div id="import-alumnos-error" style="color:var(--noconsegido);font-size:.82rem;margin-top:8px;"></div>
+  </div>
+</div>
 
 <div class="img-modal hidden" id="img-modal" onclick="cerrarImagen()">
   <img id="img-modal-img" src="" alt="Dibujo ampliado">
@@ -1290,6 +1304,58 @@ function renderClase(){
 
   document.getElementById('stat-evaluados').textContent = evaluados;
   document.getElementById('stat-media').textContent = evaluados ? (sumaNotas/evaluados).toFixed(2) : '–';
+}
+
+function abrirImportadorAlumnos(){
+  const filas = ASIGNACIONES_CLASES[claseActual];
+  const nombres = filas.map(f => (datosLocal[claseActual].alumnos[f.n].nombre || '').trim());
+  document.getElementById('import-clase').textContent = claseActual;
+  document.getElementById('import-alumnos-texto').value = nombres.some(Boolean) ? nombres.join('\n') : '';
+  document.getElementById('import-alumnos-error').textContent = '';
+  document.getElementById('alumnos-modal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('import-alumnos-texto').focus(), 50);
+}
+
+function cerrarImportadorAlumnos(){
+  document.getElementById('alumnos-modal').classList.add('hidden');
+}
+
+function limpiarNombreImportado(linea){
+  return linea
+    .replace(/^\s*\d+\s*[.\-:)ªº]*\s*/, '')
+    .replace(/^\s*[•·*-]\s*/, '')
+    .trim();
+}
+
+function guardarListaAlumnos(){
+  const filas = ASIGNACIONES_CLASES[claseActual];
+  const lineas = document.getElementById('import-alumnos-texto').value
+    .split(/\r?\n/)
+    .map(limpiarNombreImportado)
+    .filter(Boolean);
+  const error = document.getElementById('import-alumnos-error');
+
+  if(!lineas.length){
+    error.textContent = 'Pega al menos un nombre.';
+    return;
+  }
+  if(lineas.length > filas.length){
+    error.textContent = `Hay ${lineas.length} nombres y ${filas.length} fichas disponibles en ${claseActual}.`;
+    return;
+  }
+
+  const hayNombres = filas.some(f => (datosLocal[claseActual].alumnos[f.n].nombre || '').trim());
+  if(hayNombres && !confirm(`Se sustituirán los nombres actuales de ${claseActual}. Las notas, preguntas y observaciones se conservarán. ¿Continuar?`)){
+    return;
+  }
+
+  filas.forEach((fila, i) => {
+    datosLocal[claseActual].alumnos[fila.n].nombre = lineas[i] || '';
+  });
+  guardarTodo();
+  cerrarImportadorAlumnos();
+  mostrarVista();
+  mostrarFlag(`${lineas.length} alumno/a(s) importado/s en ${claseActual}`);
 }
 
 function toggleResp(id){
