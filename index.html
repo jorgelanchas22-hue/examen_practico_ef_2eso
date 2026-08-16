@@ -288,11 +288,6 @@
   <p>2º ESO · Salesianos Triana</p>
   <button id="google-login-btn" onclick="entrarConGoogle()">🔐 Entrar con Google</button>
   <div id="auth-status" style="font-size:.82rem;color:var(--gris);margin-top:10px;">Comprobando sesión...</div>
-  <details style="margin-top:16px;">
-    <summary style="cursor:pointer;font-size:.8rem;color:var(--gris);">Acceso alternativo temporal</summary>
-    <input type="password" id="pwd-input" placeholder="Contraseña de profesor" autocomplete="off">
-    <button onclick="intentarLogin()">Entrar</button>
-  </details>
   <div id="login-error"></div>
 </div>
 
@@ -303,7 +298,10 @@
         <h1>Examen Práctico EF</h1>
         <div class="sub" id="modo-indicador">2º ESO · conectando...</div>
       </div>
-      <div class="whistle">🎯</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button onclick="cerrarSesion()" title="Cerrar sesión" style="border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:8px;padding:7px 10px;cursor:pointer;">Salir</button>
+        <div class="whistle">🎯</div>
+      </div>
     </div>
     <div class="class-tabs" id="class-tabs"></div>
   </header>
@@ -340,7 +338,6 @@
 /* ============================================================
    CONFIGURACIÓN
    ============================================================ */
-const TEACHER_PASSWORD = "triana2027";
 const AUTHORIZED_EMAIL = "jorge.lanchas@triana.salesianos.edu";
 
 // Pega aquí tu configuración de Firebase (proyecto europe-west1).
@@ -982,17 +979,11 @@ function entrarConGoogle(){
     });
 }
 
-function intentarLogin(){
-  const val = document.getElementById('pwd-input').value;
-  if(val === TEACHER_PASSWORD){
-    mostrarAplicacion();
-  } else {
-    document.getElementById('login-error').textContent = 'Contraseña incorrecta.';
-  }
+function cerrarSesion(){
+  prepararFirebaseAuth().then(() => firebase.auth().signOut()).then(() => {
+    location.reload();
+  });
 }
-document.getElementById('pwd-input').addEventListener('keydown', e=>{
-  if(e.key === 'Enter') intentarLogin();
-});
 
 prepararFirebaseAuth()
   .then(() => firebase.auth().onAuthStateChanged(validarUsuario))
