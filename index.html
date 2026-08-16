@@ -286,8 +286,13 @@
   <div class="whistle" style="margin:0 auto 14px;">🏃</div>
   <h2>Examen Práctico de EF</h2>
   <p>2º ESO · Salesianos Triana</p>
-  <input type="password" id="pwd-input" placeholder="Contraseña de profesor" autocomplete="off">
-  <button onclick="intentarLogin()">Entrar</button>
+  <button id="google-login-btn" onclick="entrarConGoogle()">🔐 Entrar con Google</button>
+  <div id="auth-status" style="font-size:.82rem;color:var(--gris);margin-top:10px;">Comprobando sesión...</div>
+  <details style="margin-top:16px;">
+    <summary style="cursor:pointer;font-size:.8rem;color:var(--gris);">Acceso alternativo temporal</summary>
+    <input type="password" id="pwd-input" placeholder="Contraseña de profesor" autocomplete="off">
+    <button onclick="intentarLogin()">Entrar</button>
+  </details>
   <div id="login-error"></div>
 </div>
 
@@ -336,6 +341,7 @@
    CONFIGURACIÓN
    ============================================================ */
 const TEACHER_PASSWORD = "triana2027";
+const AUTHORIZED_EMAIL = "jorge.lanchas@triana.salesianos.edu";
 
 // Pega aquí tu configuración de Firebase (proyecto europe-west1).
 // Si se deja vacío, la app funciona en modo demo con localStorage.
@@ -901,12 +907,85 @@ function regenerarAsignaciones(clase){
 /* ============================================================
    LOGIN
    ============================================================ */
+let appIniciada = false;
+let sdkFirebaseListo = null;
+
+function cargarScriptUnaVez(src){
+  return new Promise((resolve, reject) => {
+    const existente = Array.from(document.scripts).find(s => s.src === src);
+    if(existente){
+      if(existente.dataset.cargado === 'si' || (window.firebase && src.includes('firebase-app'))) return resolve();
+      existente.addEventListener('load', resolve, {once:true});
+      existente.addEventListener('error', reject, {once:true});
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => { script.dataset.cargado = 'si'; resolve(); };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+function prepararFirebaseAuth(){
+  if(sdkFirebaseListo) return sdkFirebaseListo;
+  sdkFirebaseListo = cargarScriptUnaVez("https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js")
+    .then(() => cargarScriptUnaVez("https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"))
+    .then(() => {
+      if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+      return firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    });
+  return sdkFirebaseListo;
+}
+
+function mostrarAplicacion(){
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  if(!appIniciada){
+    appIniciada = true;
+    iniciarApp();
+  }
+}
+
+function validarUsuario(user){
+  const error = document.getElementById('login-error');
+  const estado = document.getElementById('auth-status');
+  if(user && String(user.email || '').toLowerCase() === AUTHORIZED_EMAIL.toLowerCase()){
+    error.textContent = '';
+    estado.textContent = 'Sesión autorizada';
+    mostrarAplicacion();
+    return true;
+  }
+  if(user){
+    error.textContent = 'Esta cuenta no está autorizada.';
+    firebase.auth().signOut();
+  }
+  estado.textContent = 'Entra con tu cuenta del centro';
+  return false;
+}
+
+function entrarConGoogle(){
+  const error = document.getElementById('login-error');
+  const estado = document.getElementById('auth-status');
+  error.textContent = '';
+  estado.textContent = 'Abriendo Google...';
+  prepararFirebaseAuth().then(() => {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({prompt:'select_account'});
+    return firebase.auth().signInWithPopup(provider);
+  }).then(resultado => validarUsuario(resultado.user))
+    .catch(e => {
+      estado.textContent = 'Entra con tu cuenta del centro';
+      error.textContent = e && e.code === 'auth/popup-closed-by-user'
+        ? 'Se cerró la ventana de Google.'
+        : 'No se pudo iniciar sesión con Google.';
+    });
+}
+
 function intentarLogin(){
   const val = document.getElementById('pwd-input').value;
   if(val === TEACHER_PASSWORD){
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('app').classList.remove('hidden');
-    iniciarApp();
+    mostrarAplicacion();
   } else {
     document.getElementById('login-error').textContent = 'Contraseña incorrecta.';
   }
@@ -914,6 +993,13 @@ function intentarLogin(){
 document.getElementById('pwd-input').addEventListener('keydown', e=>{
   if(e.key === 'Enter') intentarLogin();
 });
+
+prepararFirebaseAuth()
+  .then(() => firebase.auth().onAuthStateChanged(validarUsuario))
+  .catch(() => {
+    document.getElementById('auth-status').textContent = 'Acceso con Google no disponible';
+    document.getElementById('login-error').textContent = 'Puedes usar temporalmente el acceso alternativo.';
+  });
 
 /* ============================================================
    INICIALIZACIÓN
@@ -1010,30 +1096,18 @@ function intentarConectarFirebase(){
     document.getElementById('modo-indicador').textContent = '2º ESO · modo local (sin Firebase)';
     return;
   }
-  const s1 = document.createElement('script');
-  s1.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js";
-  s1.onload = () => {
-    const s2 = document.createElement('script');
-    s2.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js";
-    s2.onload = () => {
-      try{
-        firebase.initializeApp(FIREBASE_CONFIG);
-        db = firebase.database();
-        modoDemo = false;
-        document.getElementById('modo-indicador').textContent = '2º ESO · sincronizado en la nube';
-        fusionarConNube();
-      }catch(e){
-        modoDemo = true;
-        document.getElementById('modo-indicador').textContent = '2º ESO · modo local (error Firebase)';
-      }
-    };
-    document.head.appendChild(s2);
-  };
-  s1.onerror = () => {
-    modoDemo = true;
-    document.getElementById('modo-indicador').textContent = '2º ESO · modo local (sin conexión)';
-  };
-  document.head.appendChild(s1);
+  prepararFirebaseAuth()
+    .then(() => cargarScriptUnaVez("https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"))
+    .then(() => {
+      db = firebase.database();
+      modoDemo = false;
+      document.getElementById('modo-indicador').textContent = '2º ESO · sincronizado en la nube';
+      fusionarConNube();
+    })
+    .catch(() => {
+      modoDemo = true;
+      document.getElementById('modo-indicador').textContent = '2º ESO · modo local (error Firebase)';
+    });
 }
 
 function fusionarConNube(){
