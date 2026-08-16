@@ -925,19 +925,46 @@ function iniciarApp(){
   mostrarVista();
 }
 
+function normalizarEstructura(datos){
+  // Compatibilidad con datos creados por versiones anteriores o incompletos.
+  // Nunca borra información: solo crea clases, fichas y campos que falten.
+  if(!datos || typeof datos !== 'object') datos = {};
+
+  Object.keys(ASIGNACIONES_CLASES).forEach(clase => {
+    if(!datos[clase] || typeof datos[clase] !== 'object') datos[clase] = {};
+    if(!datos[clase].alumnos || typeof datos[clase].alumnos !== 'object'){
+      datos[clase].alumnos = {};
+    }
+
+    ASIGNACIONES_CLASES[clase].forEach(fila => {
+      const existente = datos[clase].alumnos[fila.n];
+      const alumno = (existente && typeof existente === 'object') ? existente : {};
+
+      alumno.nombre = typeof alumno.nombre === 'string' ? alumno.nombre : '';
+      alumno.obs = typeof alumno.obs === 'string' ? alumno.obs : '';
+      alumno.email = typeof alumno.email === 'string' ? alumno.email : '';
+
+      const notasAnteriores = Array.isArray(alumno.notas) ? alumno.notas.slice(0, 5) : [];
+      while(notasAnteriores.length < 5) notasAnteriores.push(null);
+      alumno.notas = notasAnteriores.map(n => n === undefined ? null : n);
+
+      datos[clase].alumnos[fila.n] = alumno;
+    });
+  });
+
+  if(!datos.bancoExtra || typeof datos.bancoExtra !== 'object') datos.bancoExtra = {};
+  if(!datos.asignaciones || typeof datos.asignaciones !== 'object') datos.asignaciones = {};
+  if(!datos.bancoEdits || typeof datos.bancoEdits !== 'object') datos.bancoEdits = {};
+  if(!Array.isArray(datos.bancoEliminados)) datos.bancoEliminados = [];
+  return datos;
+}
+
 function cargarLocal(){
   try{
     const raw = localStorage.getItem('examenEF_datos_v1');
-    if(raw){
-      const datos = JSON.parse(raw);
-      if(!datos.bancoExtra) datos.bancoExtra = {};
-      if(!datos.asignaciones) datos.asignaciones = {};
-      if(!datos.bancoEdits) datos.bancoEdits = {};
-      if(!datos.bancoEliminados) datos.bancoEliminados = [];
-      return datos;
-    }
+    if(raw) return normalizarEstructura(JSON.parse(raw));
   }catch(e){}
-  return estructuraVacia();
+  return normalizarEstructura(estructuraVacia());
 }
 function guardarLocal(){
   localStorage.setItem('examenEF_datos_v1', JSON.stringify(datosLocal));
@@ -1057,6 +1084,7 @@ function fusionarConNube(){
         remoto.bancoEliminados.forEach(codigo => setLocal.add(codigo));
         datosLocal.bancoEliminados = Array.from(setLocal);
       }
+      datosLocal = normalizarEstructura(datosLocal);
       guardarLocal();
       mostrarVista();
     }
