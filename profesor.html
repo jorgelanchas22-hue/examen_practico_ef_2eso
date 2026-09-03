@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profesor · Exámenes prácticos EF</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#152033;--muted:#667085;--line:#dbe2ea;--primary:#1f6feb;--danger:#b42318;--ok:#067647;--warn:#b54708}
+*{box-sizing:border-box} body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0f2747;color:#fff;padding:18px 22px;position:sticky;top:0;z-index:5;box-shadow:0 2px 12px #0002}
+.head{max-width:1200px;margin:auto;display:flex;gap:14px;align-items:center;justify-content:space-between}.head h1{font-size:20px;margin:0}.head small{opacity:.8}
+.wrap{max-width:1200px;margin:22px auto;padding:0 16px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;cursor:pointer;font-weight:700}.tabs button.active{background:#0f2747;color:#fff;border-color:#0f2747}
+.panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px}.card{grid-column:span 12;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 1px 4px #0000000d}.half{grid-column:span 6}.third{grid-column:span 4}
+@media(max-width:800px){.half,.third{grid-column:span 12}}
+h2,h3{margin-top:0}.muted{color:var(--muted)} label{display:block;font-size:13px;font-weight:700;margin:8px 0 5px} input,select,textarea{width:100%;border:1px solid #cfd8e3;border-radius:9px;padding:10px;background:#fff;font:inherit} textarea{min-height:100px;resize:vertical}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.row>*{flex:1;min-width:160px}.btn{border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer;background:var(--primary);color:#fff}.btn.secondary{background:#eef3f8;color:#1d2939;border:1px solid #d7e0ea}.btn.danger{background:#fff1f0;color:var(--danger);border:1px solid #f6c7c3}.btn.ok{background:#ecfdf3;color:var(--ok);border:1px solid #abefc6}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.stat{padding:16px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)}.stat b{font-size:26px;display:block}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{padding:9px;border-bottom:1px solid #e7edf3;text-align:left;vertical-align:top} th{background:#f8fafc;position:sticky;top:70px}.tablewrap{overflow:auto;max-height:62vh;border:1px solid var(--line);border-radius:10px}
+.badge{display:inline-block;border-radius:99px;padding:3px 8px;background:#eef4ff;color:#3538cd;font-size:12px;font-weight:700}.right{text-align:right}.empty{padding:22px;text-align:center;color:var(--muted)}
+.notice{padding:11px 13px;border-radius:10px;background:#fffaeb;border:1px solid #fedf89;color:#7a2e0e;margin-bottom:14px}.toplink{color:#fff;text-decoration:none;border:1px solid #ffffff55;padding:8px 10px;border-radius:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="head">
+    <div><h1>Zona de Profesor · Exámenes prácticos EF</h1><small>Gestión de cursos, alumnado, pruebas, notas e incidencias</small></div>
+    <a class="toplink" href="index.html">← Volver a la app</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="notice"><b>Privacidad:</b> esta página guarda la información únicamente en este navegador mediante almacenamiento local. No sube nombres ni calificaciones al repositorio.</div>
+  <div class="tabs">
+    <button class="active" data-tab="inicio">Resumen</button>
+    <button data-tab="cursos">Cursos y alumnado</button>
+    <button data-tab="evaluar">Evaluar</button>
+    <button data-tab="incidencias">Incidencias</button>
+    <button data-tab="datos">Datos</button>
+  </div>
+
+  <section id="inicio" class="panel active">
+    <div class="grid">
+      <div class="card third stat"><span class="muted">Cursos</span><b id="stCursos">0</b></div>
+      <div class="card third stat"><span class="muted">Alumnos</span><b id="stAlumnos">0</b></div>
+      <div class="card third stat"><span class="muted">Evaluaciones registradas</span><b id="stEval">0</b></div>
+      <div class="card">
+        <h3>Últimas evaluaciones</h3>
+        <div id="ultimas"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cursos" class="panel">
+    <div class="grid">
+      <div class="card half">
+        <h3>Crear curso/grupo</h3>
+        <div class="row">
+          <div><label>Nivel</label><select id="nivel"><option>2.º ESO</option><option>4.º ESO</option></select></div>
+          <div><label>Grupo</label><input id="grupo" placeholder="Ej. A, B, C"></div>
+          <div><button class="btn" id="crearCurso">Añadir curso</button></div>
+        </div>
+      </div>
+      <div class="card half">
+        <h3>Añadir alumnado</h3>
+        <label>Curso</label><select id="cursoAlumnos"></select>
+        <label>Lista de alumnos</label>
+        <textarea id="listaAlumnos" placeholder="Un alumno por línea. También admite listas pegadas desde una hoja de cálculo."></textarea>
+        <div class="actions"><button class="btn" id="anadirAlumnos">Añadir a la lista</button></div>
+      </div>
+      <div class="card">
+        <h3>Listado</h3>
+        <div class="row"><div><label>Curso</label><select id="cursoListado"></select></div></div>
+        <div id="tablaAlumnos"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="evaluar" class="panel">
+    <div class="grid">
+      <div class="card">
+        <h3>Registrar examen práctico</h3>
+        <div class="row">
+          <div><label>Curso</label><select id="evCurso"></select></div>
+          <div><label>Alumno</label><select id="evAlumno"></select></div>
+          <div><label>Deporte</label><select id="evDeporte"></select></div>
+          <div><label>Prueba</label><select id="evPrueba"></select></div>
+        </div>
+        <div class="row">
+          <div><label>Nota (0–10)</label><input id="evNota" type="number" min="0" max="10" step="0.1"></div>
+          <div><label>Fecha</label><input id="evFecha" type="date"></div>
+        </div>
+        <label>Observaciones</label><textarea id="evObs" placeholder="Ejecución, correcciones, progreso, ausencia, etc."></textarea>
+        <div class="actions"><button class="btn" id="guardarEval">Guardar evaluación</button></div>
+      </div>
+      <div class="card">
+        <h3>Evaluaciones del curso</h3>
+        <div id="tablaEval"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="incidencias" class="panel">
+    <div class="grid">
+      <div class="card half">
+        <h3>Nueva incidencia</h3>
+        <label>Curso</label><select id="inCurso"></select>
+        <label>Alumno</label><select id="inAlumno"></select>
+        <label>Tipo</label><select id="inTipo"><option>Ausencia</option><option>Lesión</option><option>Material</option><option>Conducta</option><option>Otro</option></select>
+        <label>Detalle</label><textarea id="inDetalle"></textarea>
+        <div class="actions"><button class="btn" id="guardarInc">Guardar incidencia</button></div>
+      </div>
+      <div class="card half">
+        <h3>Historial</h3>
+        <div id="tablaInc"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="datos" class="panel">
+    <div class="grid">
+      <div class="card half">
+        <h3>Copia de seguridad</h3>
+        <p class="muted">Exporta cursos, alumnado, evaluaciones e incidencias a un archivo JSON.</p>
+        <div class="actions"><button class="btn" id="exportar">Exportar JSON</button><label class="btn secondary" style="display:inline-block;margin:0">Importar JSON<input id="importar" type="file" accept=".json,application/json" hidden></label></div>
+      </div>
+      <div class="card half">
+        <h3>Exportar calificaciones</h3>
+        <p class="muted">Genera un CSV con todas las evaluaciones registradas.</p>
+        <button class="btn" id="csv">Descargar CSV</button>
+      </div>
+      <div class="card">
+        <h3>Restablecer</h3>
+        <button class="btn danger" id="borrarTodo">Borrar todos los datos locales</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const KEY='examen_practico_ef_profesor_v1';
+const deportes={
+ 'Baloncesto':['Manejo de balón','Pases','Bote con cambio + reverso','Entrada por lado dominante','Tiro'],
+ 'Voleibol':['Toque de dedos individual','Toque de dedos por parejas','Saque arriba/abajo','Recepción','Control y colocación'],
+ 'Pádel':['Saque','Drive','Revés','Volea','Continuidad'],
+ 'Fútbol sala':['Conducción dominante + pared','Zig-zag','Golpeos dominante/no dominante','Conducción no dominante + pared','Manejo de balón'],
+ 'Balonmano':['Pase cero','Finta','Bote','Pasos','Lanzamiento']
+};
+let db=load();
+function blank(){return {cursos:[],evaluaciones:[],incidencias:[]}}
+function load(){try{return {...blank(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return blank()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function courseName(c){return `${c.nivel} ${c.grupo}`.trim()}
+function getCourse(id){return db.cursos.find(c=>c.id===id)}
+function optionsCursos(sel,keep=true){
+ const old=keep?sel.value:'';
+ sel.innerHTML=db.cursos.length?db.cursos.map(c=>`<option value="${c.id}">${esc(courseName(c))}</option>`).join(''):'<option value="">— Sin cursos —</option>';
+ if(old&&db.cursos.some(c=>c.id===old))sel.value=old;
+}
+function optionsAlumnos(courseSel,studentSel){
+ const c=getCourse(courseSel.value); const old=studentSel.value;
+ studentSel.innerHTML=c&&c.alumnos.length?c.alumnos.map(a=>`<option value="${a.id}">${esc(a.nombre)}</option>`).join(''):'<option value="">— Sin alumnos —</option>';
+ if(c&&c.alumnos.some(a=>a.id===old))studentSel.value=old;
+}
+function renderAll(){
+ ['cursoAlumnos','cursoListado','evCurso','inCurso'].forEach(id=>optionsCursos(document.getElementById(id)));
+ optionsAlumnos(evCurso,evAlumno); optionsAlumnos(inCurso,inAlumno);
+ renderStudents(); renderEval(); renderInc(); renderStats();
+}
+function renderStudents(){
+ const c=getCourse(cursoListado.value);
+ if(!c){tablaAlumnos.innerHTML='<div class="empty">Crea primero un curso.</div>';return}
+ if(!c.alumnos.length){tablaAlumnos.innerHTML='<div class="empty">No hay alumnado en este curso.</div>';return}
+ tablaAlumnos.innerHTML='<div class="tablewrap"><table><thead><tr><th>#</th><th>Alumno</th><th class="right">Acción</th></tr></thead><tbody>'+c.alumnos.map((a,i)=>`<tr><td>${i+1}</td><td>${esc(a.nombre)}</td><td class="right"><button class="btn danger" onclick="delAlumno('${c.id}','${a.id}')">Eliminar</button></td></tr>`).join('')+'</tbody></table></div>';
+}
+function delAlumno(cid,aid){
+ const c=getCourse(cid); if(!c)return;
+ c.alumnos=c.alumnos.filter(a=>a.id!==aid);
+ db.evaluaciones=db.evaluaciones.filter(e=>e.alumnoId!==aid);
+ db.incidencias=db.incidencias.filter(e=>e.alumnoId!==aid);
+ save();
+}
+function renderEval(){
+ const cid=evCurso.value, c=getCourse(cid), rows=db.evaluaciones.filter(e=>e.cursoId===cid).slice().reverse();
+ if(!c||!rows.length){tablaEval.innerHTML='<div class="empty">No hay evaluaciones registradas para este curso.</div>';return}
+ tablaEval.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Alumno</th><th>Deporte</th><th>Prueba</th><th>Nota</th><th>Observaciones</th><th></th></tr></thead><tbody>'+rows.map(e=>{const a=c.alumnos.find(x=>x.id===e.alumnoId);return `<tr><td>${esc(e.fecha)}</td><td>${esc(a?.nombre||'Alumno eliminado')}</td><td>${esc(e.deporte)}</td><td>${esc(e.prueba)}</td><td><b>${esc(e.nota)}</b></td><td>${esc(e.obs)}</td><td><button class="btn danger" onclick="delEval('${e.id}')">×</button></td></tr>`}).join('')+'</tbody></table></div>';
+}
+function delEval(id){db.evaluaciones=db.evaluaciones.filter(e=>e.id!==id);save()}
+function renderInc(){
+ const rows=db.incidencias.slice().reverse();
+ if(!rows.length){tablaInc.innerHTML='<div class="empty">No hay incidencias registradas.</div>';return}
+ tablaInc.innerHTML='<div class="tablewrap"><table><thead><tr><th>Fecha</th><th>Curso</th><th>Alumno</th><th>Tipo</th><th>Detalle</th><th></th></tr></thead><tbody>'+rows.map(e=>{const c=getCourse(e.cursoId),a=c?.alumnos.find(x=>x.id===e.alumnoId);return `<tr><td>${esc(e.fecha)}</td><td>${esc(c?courseName(c):'')}</td><td>${esc(a?.nombre||'')}</td><td><span class="badge">${esc(e.tipo)}</span></td><td>${esc(e.detalle)}</td><td><button class="btn danger" onclick="delInc('${e.id}')">×</button></td></tr>`}).join('')+'</tbody></table></div>';
+}
+function delInc(id){db.incidencias=db.incidencias.filter(e=>e.id!==id);save()}
+function renderStats(){
+ stCursos.textContent=db.cursos.length;
+ stAlumnos.textContent=db.cursos.reduce((n,c)=>n+c.alumnos.length,0);
+ stEval.textContent=db.evaluaciones.length;
+ const rows=db.evaluaciones.slice(-8).reverse();
+ ultimas.innerHTML=rows.length?'<div class="tablewrap"><table><thead><tr><th>Alumno</th><th>Curso</th><th>Prueba</th><th>Nota</th></tr></thead><tbody>'+rows.map(e=>{const c=getCourse(e.cursoId),a=c?.alumnos.find(x=>x.id===e.alumnoId);return `<tr><td>${esc(a?.nombre||'')}</td><td>${esc(c?courseName(c):'')}</td><td>${esc(e.deporte)} · ${esc(e.prueba)}</td><td><b>${esc(e.nota)}</b></td></tr>`}).join('')+'</tbody></table></div>':'<div class="empty">Todavía no hay evaluaciones.</div>';
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active')});
+crearCurso.onclick=()=>{
+ const g=grupo.value.trim().toUpperCase(); if(!g)return alert('Escribe el grupo.');
+ if(db.cursos.some(c=>c.nivel===nivel.value&&c.grupo===g))return alert('Ese curso ya existe.');
+ db.cursos.push({id:uid(),nivel:nivel.value,grupo:g,alumnos:[]});grupo.value='';save();
+};
+anadirAlumnos.onclick=()=>{
+ const c=getCourse(cursoAlumnos.value); if(!c)return alert('Crea o selecciona un curso.');
+ const names=listaAlumnos.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ names.forEach(n=>{if(!c.alumnos.some(a=>a.nombre.toLowerCase()===n.toLowerCase()))c.alumnos.push({id:uid(),nombre:n})});
+ listaAlumnos.value='';save();
+};
+cursoListado.onchange=renderStudents;
+evCurso.onchange=()=>{optionsAlumnos(evCurso,evAlumno);renderEval()};
+inCurso.onchange=()=>optionsAlumnos(inCurso,inAlumno);
+evDeporte.innerHTML=Object.keys(deportes).map(d=>`<option>${d}</option>`).join('');
+function renderPruebas(){evPrueba.innerHTML=deportes[evDeporte.value].map(p=>`<option>${p}</option>`).join('')}
+evDeporte.onchange=renderPruebas;renderPruebas();
+evFecha.value=new Date().toISOString().slice(0,10);
+guardarEval.onclick=()=>{
+ if(!evCurso.value||!evAlumno.value)return alert('Selecciona curso y alumno.');
+ const nota=Number(evNota.value); if(evNota.value===''||nota<0||nota>10)return alert('La nota debe estar entre 0 y 10.');
+ db.evaluaciones.push({id:uid(),cursoId:evCurso.value,alumnoId:evAlumno.value,deporte:evDeporte.value,prueba:evPrueba.value,nota:nota.toFixed(1),fecha:evFecha.value,obs:evObs.value.trim()});
+ evNota.value='';evObs.value='';save();
+};
+guardarInc.onclick=()=>{
+ if(!inCurso.value||!inAlumno.value)return alert('Selecciona curso y alumno.');
+ if(!inDetalle.value.trim())return alert('Escribe el detalle de la incidencia.');
+ db.incidencias.push({id:uid(),cursoId:inCurso.value,alumnoId:inAlumno.value,tipo:inTipo.value,detalle:inDetalle.value.trim(),fecha:new Date().toISOString().slice(0,10)});
+ inDetalle.value='';save();
+};
+function download(name,text,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();URL.revokeObjectURL(a.href);a.remove();
+}
+exportar.onclick=()=>download('examenes_practicos_EF_profesor.json',JSON.stringify(db,null,2),'application/json');
+importar.onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const data=JSON.parse(await f.text());if(!data.cursos||!data.evaluaciones||!data.incidencias)throw 0;db=data;save();alert('Datos importados correctamente.')}catch{alert('El archivo no es válido.')}
+ e.target.value='';
+};
+csv.onclick=()=>{
+ const head=['Curso','Alumno','Fecha','Deporte','Prueba','Nota','Observaciones'];
+ const rows=db.evaluaciones.map(e=>{const c=getCourse(e.cursoId),a=c?.alumnos.find(x=>x.id===e.alumnoId);return [c?courseName(c):'',a?.nombre||'',e.fecha,e.deporte,e.prueba,e.nota,e.obs]});
+ const q=v=>'"'+String(v??'').replaceAll('"','""')+'"';
+ download('calificaciones_examenes_practicos_EF.csv','\ufeff'+[head,...rows].map(r=>r.map(q).join(';')).join('\n'),'text/csv;charset=utf-8');
+};
+borrarTodo.onclick=()=>{if(confirm('¿Borrar todos los datos guardados en este navegador?')){db=blank();save()}};
+renderAll();
+</script>
+</body>
+</html>
