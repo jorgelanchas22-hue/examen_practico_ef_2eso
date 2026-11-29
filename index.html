@@ -123,7 +123,7 @@
     display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.85rem;flex:none;
   }
   .student-name-input{
-    flex:1;border:none;background:transparent;font-weight:700;font-size:.98rem;color:var(--tinta);
+    min-width:0;flex:1;border:none;background:transparent;font-weight:700;font-size:.98rem;color:var(--tinta);
     padding:6px 4px;border-bottom:1.5px dashed transparent;
   }
   .student-name-input:focus{outline:none;border-bottom-color:var(--verde);}
@@ -141,7 +141,10 @@
     max-height:0;overflow:hidden;transition:max-height .25s ease;
     border-top:1px solid #eef2ef;
   }
-  .student-card.open .student-body{max-height:2400px;}
+  .student-card.open .student-body{max-height:none;}
+  .modal-overlay{position:fixed;inset:0;z-index:90;background:rgba(15,25,20,.75);display:flex;align-items:center;justify-content:center;padding:16px;}
+  .modal-card{width:100%;max-height:90vh;overflow:auto;background:#fff;border-radius:14px;padding:20px;}
+  .btn:disabled{opacity:.55;cursor:not-allowed;}
   .pruebas{padding:6px 14px 4px;}
 
   .prueba{
@@ -160,7 +163,7 @@
 
   .prueba-main{display:flex;gap:10px;align-items:flex-start;margin-top:4px;}
   .prueba-thumb{
-    width:62px;height:62px;object-fit:cover;border-radius:9px;flex:none;
+    width:100px;height:100px;object-fit:contain;border-radius:9px;flex:none;
     border:1.5px solid #e2e8e4;cursor:zoom-in;background:#f3f6f3;
   }
   .prueba-pregunta{flex:1;min-width:0;}
@@ -191,7 +194,7 @@
     display:flex;align-items:center;gap:10px;background:var(--tarjeta);
     border:1px solid #e7ede9;border-radius:12px;padding:9px 11px;margin-bottom:7px;
   }
-  .banco-item-thumb{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none;}
+  .banco-item-thumb{width:76px;height:76px;object-fit:contain;border-radius:8px;flex:none;}
   .banco-item-thumb.vacio{
     display:flex;align-items:center;justify-content:center;background:#f0f3f1;color:#b7c2bb;font-size:.8rem;
   }
@@ -323,7 +326,7 @@
       <div class="stat">Media clase: <b id="stat-media">–</b></div>
       <button class="btn secundario pequeno" onclick="abrirImportadorAlumnos()">👥 Importar alumnos</button>
       <button class="btn secundario pequeno solo-eval1" onclick="exportarCSV()">⬇️ Exportar CSV</button>
-      <button class="btn secundario pequeno solo-eval1" onclick="guardarEnDrive()">☁️ Guardar en Drive</button>
+      <button class="btn secundario pequeno solo-eval1" id="guardar-drive-btn" onclick="guardarEnDrive()">☁️ Guardar en Drive</button>
       <button class="btn secundario pequeno solo-eval1" onclick="regenerarAsignaciones(claseActual)">🔄 Repartir de nuevo</button>
       <button class="btn secundario pequeno solo-eval2 hidden" onclick="abrirEditorDeporte()">✏️ Editar pruebas</button>
     </div>
@@ -1082,6 +1085,14 @@ function iniciarApp(){
   mostrarVista();
 }
 
+function normalizarNotas(notas){
+  // Firebase omite los huecos y puede devolver objetos con claves numéricas.
+  return Array.from({length:5}, (_, i) => {
+    const n = notas && notas[i];
+    return typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 2 ? n : null;
+  });
+}
+
 function normalizarEstructura(datos){
   // Compatibilidad con datos creados por versiones anteriores o incompletos.
   // Nunca borra información: solo crea clases, fichas y campos que falten.
@@ -1105,17 +1116,12 @@ function normalizarEstructura(datos){
         if(!alumno.deportes[deporte] || typeof alumno.deportes[deporte] !== 'object'){
           alumno.deportes[deporte] = {};
         }
-        const notasDeporte = Array.isArray(alumno.deportes[deporte].notas)
-          ? alumno.deportes[deporte].notas.slice(0, 5) : [];
-        while(notasDeporte.length < 5) notasDeporte.push(null);
-        alumno.deportes[deporte].notas = notasDeporte.map(n => n === undefined ? null : n);
+        alumno.deportes[deporte].notas = normalizarNotas(alumno.deportes[deporte].notas);
         alumno.deportes[deporte].obs = typeof alumno.deportes[deporte].obs === 'string'
           ? alumno.deportes[deporte].obs : '';
       });
 
-      const notasAnteriores = Array.isArray(alumno.notas) ? alumno.notas.slice(0, 5) : [];
-      while(notasAnteriores.length < 5) notasAnteriores.push(null);
-      alumno.notas = notasAnteriores.map(n => n === undefined ? null : n);
+      alumno.notas = normalizarNotas(alumno.notas);
 
       datos[clase].alumnos[fila.n] = alumno;
     });
@@ -1213,7 +1219,7 @@ function intentarConectarFirebase(){
     .then(() => {
       db = firebase.database();
       modoDemo = false;
-      document.getElementById('modo-indicador').textContent = '2º ESO · sincronizado en la nube';
+      document.getElementById('modo-indicador').textContent = '2º ESO · recuperando datos de la nube...';
       fusionarConNube();
     })
     .catch(() => {
@@ -1229,7 +1235,7 @@ function fusionarConNube(){
     if(remoto){
       // Lo local tiene prioridad; la nube solo aporta lo que no exista localmente
       Object.keys(remoto).forEach(clase => {
-        if(clase === 'bancoExtra' || clase === 'asignaciones' || clase === 'bancoEdits' || clase === 'bancoEliminados') return;
+        if(!Object.prototype.hasOwnProperty.call(ASIGNACIONES_CLASES, clase)) return;
         if(!datosLocal[clase]) datosLocal[clase] = { alumnos: {} };
         const alumnosRemoto = remoto[clase].alumnos || {};
         Object.keys(alumnosRemoto).forEach(n => {
@@ -1274,7 +1280,11 @@ function fusionarConNube(){
       guardarLocal();
       mostrarVista();
     }
-  }).catch(()=>{});
+    document.getElementById('modo-indicador').textContent = '2º ESO · conectado a la nube';
+  }).catch(()=>{
+    document.getElementById('modo-indicador').textContent = '2º ESO · error al recuperar datos de la nube';
+    mostrarFlag('No se pudieron recuperar los datos de la nube', true);
+  });
 }
 
 function guardarEnNube(intentoReintento){
@@ -2185,7 +2195,23 @@ function cargarGIS(callback){
 
 function guardarEnDrive(){
   if(!GOOGLE_CLIENT_ID){
-    mostrarFlag('Falta configurar GOOGLE_CLIENT_ID en el código', true);
+    const user = window.firebase && firebase.auth().currentUser;
+    if(!user || user.email.toLowerCase() !== AUTHORIZED_EMAIL.toLowerCase()){
+      mostrarFlag('Entra con tu cuenta del centro para guardar en Drive', true);
+      return;
+    }
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.addScope('https://www.googleapis.com/auth/drive.file');
+    provider.setCustomParameters({login_hint:user.email});
+    user.reauthenticateWithPopup(provider).then(resultado => {
+      const token = resultado.credential && resultado.credential.accessToken;
+      if(!token) throw new Error('sin-token');
+      return subirCSVaDrive(token);
+    }).catch(e => {
+      mostrarFlag(e.code === 'auth/popup-closed-by-user'
+        ? 'Acceso a Drive cancelado. Puedes usar Exportar CSV.'
+        : 'No se pudo autorizar Drive. Puedes usar Exportar CSV.', true);
+    });
     return;
   }
   if(location.protocol === 'file:'){
@@ -2220,7 +2246,7 @@ function subirCSVaDrive(accessToken){
     delimiter + 'Content-Type: text/csv\r\n\r\n' + csv +
     closeDelim;
 
-  fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+  return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
     method: 'POST',
     headers: {
       'Authorization': 'Bearer ' + accessToken,
