@@ -1226,54 +1226,29 @@ function fusionarConNube(){
   if(!db) return;
   db.ref(DB_PATH).once('value').then(snap => {
     const remoto = snap.val();
-    if(remoto){
-      // Lo local tiene prioridad; la nube solo aporta lo que no exista localmente
-      Object.keys(remoto).forEach(clase => {
-        if(clase === 'bancoExtra' || clase === 'asignaciones' || clase === 'bancoEdits' || clase === 'bancoEliminados') return;
-        if(!datosLocal[clase]) datosLocal[clase] = { alumnos: {} };
-        const alumnosRemoto = remoto[clase].alumnos || {};
-        Object.keys(alumnosRemoto).forEach(n => {
-          const localAlumno = datosLocal[clase].alumnos[n];
-          const remotoAlumno = alumnosRemoto[n];
-          const localVacio = !localAlumno || (!localAlumno.nombre && localAlumno.notas.every(x=>x===null) && !localAlumno.obs);
-          if(localVacio){
-            datosLocal[clase].alumnos[n] = remotoAlumno;
-          }
+    if(!remoto) return;
+    // LA NUBE MANDA: se toma la copia de la nube como base.
+    // Lo de este ordenador solo se conserva si en la nube no existe (p. ej. notas puestas sin conexion).
+    try{ localStorage.setItem('examenEF_datos_v1_copia_previa', JSON.stringify(datosLocal)); }catch(e){}
+    const tieneDatos = a => a && ((a.notas||[]).some(x=>x!==null && x!==undefined) || a.nombre || a.obs);
+    const base = JSON.parse(JSON.stringify(remoto));
+    Object.keys(datosLocal || {}).forEach(clave => {
+      const loc = datosLocal[clave], rem = base[clave];
+      if(rem === undefined || rem === null){ base[clave] = loc; return; }
+      if(loc && loc.alumnos && rem.alumnos){
+        Object.keys(loc.alumnos).forEach(n => {
+          if(!tieneDatos(rem.alumnos[n]) && tieneDatos(loc.alumnos[n])) rem.alumnos[n] = loc.alumnos[n];
         });
-      });
-      if(remoto.bancoExtra){
-        if(!datosLocal.bancoExtra) datosLocal.bancoExtra = {};
-        Object.keys(remoto.bancoExtra).forEach(codigo => {
-          if(!datosLocal.bancoExtra[codigo]){
-            datosLocal.bancoExtra[codigo] = remoto.bancoExtra[codigo];
-          }
-        });
+      } else if(clave === 'bancoEliminados' && Array.isArray(loc)){
+        base[clave] = Array.from(new Set([...(rem||[]), ...loc]));
+      } else if(loc && typeof loc === 'object' && !Array.isArray(loc) && typeof rem === 'object'){
+        Object.keys(loc).forEach(k => { if(rem[k] === undefined) rem[k] = loc[k]; });
       }
-      if(remoto.asignaciones){
-        if(!datosLocal.asignaciones) datosLocal.asignaciones = {};
-        Object.keys(remoto.asignaciones).forEach(clase => {
-          if(!datosLocal.asignaciones[clase]){
-            datosLocal.asignaciones[clase] = remoto.asignaciones[clase];
-          }
-        });
-      }
-      if(remoto.bancoEdits){
-        if(!datosLocal.bancoEdits) datosLocal.bancoEdits = {};
-        Object.keys(remoto.bancoEdits).forEach(codigo => {
-          if(!datosLocal.bancoEdits[codigo]){
-            datosLocal.bancoEdits[codigo] = remoto.bancoEdits[codigo];
-          }
-        });
-      }
-      if(remoto.bancoEliminados){
-        const setLocal = new Set(datosLocal.bancoEliminados || []);
-        remoto.bancoEliminados.forEach(codigo => setLocal.add(codigo));
-        datosLocal.bancoEliminados = Array.from(setLocal);
-      }
-      datosLocal = normalizarEstructura(datosLocal);
-      guardarLocal();
-      mostrarVista();
-    }
+    });
+    datosLocal = normalizarEstructura(base);
+    guardarLocal();
+    mostrarVista();
+    mostrarFlag('Datos cargados de la nube');
   }).catch(()=>{});
 }
 
